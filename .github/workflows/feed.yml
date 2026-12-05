@@ -1,0 +1,25 @@
+name: Weekly feed
+
+on:
+  schedule:
+    - cron: "0 6 * * 1"  # Mondays 06:00 UTC
+  workflow_dispatch:     # the "Run workflow" button
+
+permissions:
+  contents: read
+  issues: write  # the feed opens issues and reads past ones
+
+concurrency:
+  group: feed  # never two runs at once: both would deliver the same posts
+
+jobs:
+  feed:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uv run feed
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
