@@ -43,7 +43,8 @@ Stack Overflow content is CC BY-SA 4.0. The issues link to it; they don't copy i
 ## Running
 
 The workflow runs every Monday and from **Actions → Weekly feed → Run workflow**.
-It needs the repository secret `ANTHROPIC_API_KEY`.
+It authenticates to Claude with workload identity federation (a GitHub OIDC
+token exchanged for a short-lived Anthropic token), so no API key is stored.
 
 Locally, with [uv](https://docs.astral.sh/uv/):
 

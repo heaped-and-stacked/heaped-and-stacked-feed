@@ -5,6 +5,8 @@ from typing import Literal
 import anthropic
 from pydantic import BaseModel
 
+from feed import identity
+
 READ_MODEL = "claude-haiku-5-5"    # stage 1: many small extraction calls
 GROUP_MODEL = "claude-sonnet-5-5"  # stage 2: one call where the judgment happens
 # USD per million tokens (input, output), for the cost line. Check when changing a model.
@@ -29,7 +31,10 @@ class Claude:
     """A thin wrapper: one structured call, with token counts added up per run."""
 
     def __init__(self) -> None:
-        self.client = anthropic.Anthropic()  # reads ANTHROPIC_API_KEY from the environment
+        # No arguments: the SDK finds credentials itself. Locally ANTHROPIC_API_KEY;
+        # in Actions the workload identity variables (see identity.py).
+        identity.refresh_if_stale()
+        self.client = anthropic.Anthropic()
         self.cost = 0.0
         self.tokens: dict[str, list[int]] = {}  # model -> [in, out]
 
@@ -39,6 +44,7 @@ class Claude:
 
         [T: BaseModel] is a generic method, like <T extends BaseModel> in Java.
         """
+        identity.refresh_if_stale()
         try:
             response = self.client.messages.parse(
                 model=model,
