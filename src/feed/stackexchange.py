@@ -28,6 +28,7 @@ class Question:
     tags: list[str]
     body_html: str
     source: str  # "all-time" or "this-week", plus the tag that found it
+    accepted_answer_id: int | None = None
     answer_html: str = ""
     answer_score: int = 0
     answer_is_accepted: bool = False
@@ -58,6 +59,7 @@ def _to_question(item: dict, source: str) -> Question:
         score=item["score"],
         answer_count=item["answer_count"],
         accepted="accepted_answer_id" in item,
+        accepted_answer_id=item.get("accepted_answer_id"),
         tags=item["tags"],
         body_html=item.get("body", ""),
         source=source,
@@ -75,18 +77,24 @@ def _top_questions(tag: str, pagesize: int, fromdate: int | None = None) -> list
 def _attach_answers(questions: list[Question]) -> None:
     """Adds the accepted answer, or else the top-voted one, to each question."""
     by_id = {q.id: q for q in questions}  # dict comprehension
-    ids = list(by_id)
-    for start in range(0, len(ids), 100):  # the API takes up to 100 ids per call
-        chunk = ";".join(str(i) for i in ids[start:start + 100])
-        answers = _get(f"/questions/{chunk}/answers", sort="votes", order="desc",
-                       pagesize=100, filter="withbody")
-        for a in answers:
-            q = by_id[a["question_id"]]
-            better = a["is_accepted"] or (not q.answer_is_accepted and a["score"] > q.answer_score)
-            if not q.answer_html or better:
-                q.answer_html = a["body"]
-                q.answer_score = a["score"]
-                q.answer_is_accepted = a["is_accepted"]
+
+    def keep(a: dict) -> None:
+        q = by_id[a["question_id"]]
+        q.answer_html, q.answer_score, q.answer_is_accepted = a["body"], a["score"], a["is_accepted"]
+
+    # Accepted answers by their own ids: one call per 100 (the API's id limit).
+    accepted_ids = [q.accepted_answer_id for q in questions if q.accepted_answer_id]
+    for start in range(0, len(accepted_ids), 100):
+        chunk = ";".join(str(i) for i in accepted_ids[start:start + 100])
+        for a in _get(f"/answers/{chunk}", pagesize=100, filter="withbody"):
+            keep(a)
+
+    # No accepted answer: take the single top-voted one, one call per question.
+    for q in questions:
+        if not q.accepted_answer_id and q.answer_count:
+            for a in _get(f"/questions/{q.id}/answers", sort="votes", order="desc",
+                          pagesize=1, filter="withbody"):
+                keep(a)
 
 
 def fetch(tracked: list[str], excluded: set[str], delivered: set[int], all_time_per_tag: int,
