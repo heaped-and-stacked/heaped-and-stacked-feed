@@ -1,0 +1,37 @@
+# Stack Overflow tags the feed tracks, in any language. Add a tag here when
+# the weekly "untracked tags" hint keeps showing it and it fits a muscle.
+# "a;b" asks for questions that carry both tags.
+
+tracked = [
+    # concurrency
+    "concurrency", "multithreading", "deadlock", "locking",
+    # data
+    "transactions", "isolation-level", "database-indexes", "postgresql", "database-design",
+    # caching
+    "caching", "redis",
+    # messaging
+    "apache-kafka", "rabbitmq", "message-queue", "event-sourcing",
+    # distributed
+    "distributed-system", "microservices", "idempotency", "scalability",
+    # web and security
+    "rest", "http", "oauth-2.0",
+    # JVM
+    "jvm", "garbage-collection",
+    # Spring
+    "hibernate", "spring-data-jpa", "spring-transactions", "spring-security", "spring-boot-test",
+]
+
+# A question with any of these tags is skipped: not backend at all.
+excluded = ["android", "ios", "css", "excel", "ms-access", "wordpress"]
+
+# Per tag and run: how many not-yet-delivered all-time top questions to take.
+all_time_per_tag = 2
+# Per tag and run: how many of the past week's top questions to take.
+this_week_per_tag = 1
+# A past-week question needs at least this score to count.
+this_week_min_score = 3
+# How many untracked co-occurring tags to report.
+hint_count = 15
+# Hard cap on posts read per run (one Claude call each): a cost guard.
+# Tags are fetched in random order, so the cap never cuts the same ones.
+max_questions = 100

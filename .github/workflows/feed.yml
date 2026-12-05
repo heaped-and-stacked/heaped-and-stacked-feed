@@ -1,0 +1,32 @@
+name: Weekly feed
+
+on:
+  schedule:
+    - cron: "0 6 * * 1"  # Mondays 06:00 UTC
+  workflow_dispatch:     # the "Run workflow" button
+
+permissions:
+  contents: read
+  issues: write    # the feed opens issues and reads past ones
+  id-token: write  # lets the job request a GitHub OIDC token for Anthropic
+
+concurrency:
+  group: feed  # never two runs at once: both would deliver the same posts
+
+jobs:
+  feed:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uv run feed
+        env:
+          # Workload identity federation: the SDK exchanges a GitHub OIDC token
+          # for a 10-minute Anthropic token. No stored API key. These IDs are
+          # not credentials; the rule only accepts runs on main of this repo.
+          ANTHROPIC_FEDERATION_RULE_ID: fdrl_013dncCpPMMZixaficUeUTVt
+          ANTHROPIC_ORGANIZATION_ID: 592e59df-af3c-42ae-8ad5-c9fa3e850512
+          ANTHROPIC_WORKSPACE_ID: wrkspc_012k12zj1DAd67BfFXsGLz87
+          ANTHROPIC_IDENTITY_TOKEN_FILE: ${{ runner.temp }}/github-oidc-token
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
