@@ -29,6 +29,7 @@ class Question:
     body_html: str
     source: str  # "all-time" or "this-week", plus the tag that found it
     accepted_answer_id: int | None = None
+    answer_id: int | None = None
     answer_html: str = ""
     answer_score: int = 0
     answer_is_accepted: bool = False
@@ -80,7 +81,8 @@ def _attach_answers(questions: list[Question]) -> None:
 
     def keep(a: dict) -> None:
         q = by_id[a["question_id"]]
-        q.answer_html, q.answer_score, q.answer_is_accepted = a["body"], a["score"], a["is_accepted"]
+        q.answer_id, q.answer_html = a["answer_id"], a["body"]
+        q.answer_score, q.answer_is_accepted = a["score"], a["is_accepted"]
 
     # Accepted answers by their own ids: one call per 100 (the API's id limit).
     accepted_ids = [q.accepted_answer_id for q in questions if q.accepted_answer_id]

@@ -3,31 +3,43 @@
 import tomllib
 from pathlib import Path
 
-from feed.scoring import score_all
+from feed.grouping import group
+from feed.llm import Claude
+from feed.reading import read_all
 from feed.stackexchange import fetch
 
 CONFIG = Path(__file__).parents[2] / "config"
 
 
+def _prompt(*names: str) -> str:  # *names: varargs, like String... in Java
+    return "\n\n".join((CONFIG / n).read_text(encoding="utf-8") for n in names)
+
+
 def main() -> None:
     with open(CONFIG / "tags.toml", "rb") as f:
         cfg = tomllib.load(f)
-    criteria = (CONFIG / "criteria.md").read_text(encoding="utf-8")
 
     result = fetch(cfg["tracked"], excluded=set(cfg["excluded"]), delivered=set(),
                    all_time_per_tag=cfg["all_time_per_tag"],
                    this_week_per_tag=cfg["this_week_per_tag"],
                    this_week_min_score=cfg["this_week_min_score"])
     questions = result.questions[:cfg["max_questions"]]
-    print(f"Scoring {len(questions)} questions")
-    scores = score_all(questions, criteria)
+    by_id = {q.id: q for q in questions}
+    claude = Claude()
 
-    def rank(q):  # failed scores sort last
-        s = scores.get(q.id)
-        return (s.score if s else 0, q.score)
+    print(f"Reading {len(questions)} posts")
+    readings = read_all(claude, questions, _prompt("reading.md", "muscles.md"))
+    print("Grouping")
+    picks = group(claude, readings, earlier=[], prompt=_prompt("grouping.md", "muscles.md"))
 
-    for q in sorted(questions, key=rank, reverse=True):
-        s = scores.get(q.id)
-        head = f"{s.score} {s.muscle:<18}" if s else "- (failed)          "
-        print(f"{head} {q.title}\n    {s.why if s else ''}\n    {s.exercise_angle if s else ''}")
+    for p in picks:
+        print(f"\n## {p.concept}  ({p.muscle})\n{p.why}")
+        for pid in p.post_ids:
+            q = by_id[pid]
+            print(f"  - [{q.score}] {q.title}\n    {q.link}")
+            if q.answer_id:
+                tick = "accepted" if q.answer_is_accepted else "top"
+                print(f"    {tick} answer [{q.answer_score}]: https://stackoverflow.com/a/{q.answer_id}")
+
     print("\nUntracked tags:", result.untracked_tags.most_common(cfg["hint_count"]))
+    print(claude.cost_line())
