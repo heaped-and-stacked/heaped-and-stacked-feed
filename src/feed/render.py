@@ -37,19 +37,32 @@ def digest(week: str, questions: list[Question], readings: dict[int, Reading | N
         r = readings[q.id]
         return sum(2 if c.strength == "strong" else 1 for c in r.concepts) if r else 0
 
-    with_concepts = sorted((q for q in questions if readings[q.id] and readings[q.id].concepts),
-                           key=lambda q: (strength(q), q.score), reverse=True)
+    def has(q: Question, level: str) -> bool:
+        r = readings[q.id]
+        return bool(r) and any(c.strength == level for c in r.concepts)
+
+    strong = sorted((q for q in questions if has(q, "strong")),
+                    key=lambda q: (strength(q), q.score), reverse=True)
+    partial = sorted((q for q in questions if has(q, "partial") and not has(q, "strong")),
+                     key=lambda q: q.score, reverse=True)
     without = [q for q in questions if readings[q.id] and not readings[q.id].concepts]
     failed = [q for q in questions if not readings[q.id]]
 
-    out = [f"## Picks\n"]
-    out += [f"- #{n} {p.concept} (`{p.muscle}`)" for n, p in picks] or ["- none this week"]
-
-    out.append("\n## Posts with concepts\n")
-    for q in with_concepts:
+    def line(q: Question, box: str) -> str:
         concepts = "; ".join(f"{c.name} ({c.strength}, `{c.muscle}`)"
                              for c in readings[q.id].concepts)
-        out.append(f"- [ ] [{q.title}]({q.link}) · {q.score} votes · {concepts}")
+        return f"- {box}[{q.title}]({q.link}) · {q.score} votes · {concepts}"
+
+    out = ["## Picks\n"]
+    out += [f"- #{n} {p.concept} (`{p.muscle}`)" for n, p in picks] or ["- none this week"]
+
+    out.append("\n## Posts with strong evidence\n")
+    out += [line(q, "[ ] ") for q in strong] or ["- none this week"]
+
+    if partial:
+        out.append(f"\n<details><summary>Partial evidence only: {len(partial)} posts</summary>\n")
+        out += [line(q, "") for q in partial]
+        out.append("\n</details>")
 
     if without:
         out.append(f"\n<details><summary>No concepts: {len(without)} posts</summary>\n")

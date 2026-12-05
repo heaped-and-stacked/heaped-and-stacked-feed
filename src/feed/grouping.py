@@ -35,5 +35,6 @@ def group(claude: Claude, readings: dict[int, Reading | None], earlier: list[str
         return []
     # The model only names ids; links come from our own data, so it can't invent one.
     for p in grouping.picks:
-        p.post_ids = [pid for pid in p.post_ids if pid in readings]
+        # dict.fromkeys drops repeats and keeps order, like a LinkedHashSet
+        p.post_ids = [pid for pid in dict.fromkeys(p.post_ids) if pid in readings]
     return [p for p in grouping.picks if p.post_ids]
