@@ -89,7 +89,7 @@ def _attach_answers(questions: list[Question]) -> None:
                 q.answer_is_accepted = a["is_accepted"]
 
 
-def fetch(tracked: list[str], delivered: set[int], all_time_per_tag: int,
+def fetch(tracked: list[str], excluded: set[str], delivered: set[int], all_time_per_tag: int,
           this_week_per_tag: int, this_week_min_score: int) -> FetchResult:
     week_ago = int((datetime.now(timezone.utc) - timedelta(days=7)).timestamp())
     picked: dict[int, Question] = {}
@@ -97,24 +97,30 @@ def fetch(tracked: list[str], delivered: set[int], all_time_per_tag: int,
 
     for tag in tracked:
         # All-time top: page through the top 100 and keep the first undelivered ones.
-        fresh = [i for i in _top_questions(tag, 100)
-                 if i["question_id"] not in delivered and i["question_id"] not in picked]
-        for item in fresh[:all_time_per_tag]:
+        def wanted(item: dict) -> bool:  # a function defined inside a loop: fine in Python
+            return (item["question_id"] not in delivered
+                    and item["question_id"] not in picked
+                    and not excluded.intersection(item["tags"]))
+
+        all_time = _top_questions(tag, 100)
+        for item in [i for i in all_time if wanted(i)][:all_time_per_tag]:
             picked[item["question_id"]] = _to_question(item, f"all-time · {tag}")
 
         week = [i for i in _top_questions(tag, 30, fromdate=week_ago)
-                if i["score"] >= this_week_min_score
-                and i["question_id"] not in delivered and i["question_id"] not in picked]
-        for item in week[:this_week_per_tag]:
+                if i["score"] >= this_week_min_score]
+        for item in [i for i in week if wanted(i)][:this_week_per_tag]:
             picked[item["question_id"]] = _to_question(item, f"this-week · {tag}")
 
-        for item in fresh + week:
-            seen_tags.update(item["tags"])
+        for item in all_time + week:
+            if not excluded.intersection(item["tags"]):
+                seen_tags.update(item["tags"])
 
     questions = list(picked.values())
     _attach_answers(questions)
 
-    untracked = Counter({t: n for t, n in seen_tags.items() if t not in tracked})
+    # "concurrency;java" tracks both tags, so neither is a hint.
+    tracked_names = {name for t in tracked for name in t.split(";")}
+    untracked = Counter({t: n for t, n in seen_tags.items() if t not in tracked_names})
     for generic in ("java", "spring"):  # always present, never a hint
         untracked.pop(generic, None)
     return FetchResult(questions, untracked)

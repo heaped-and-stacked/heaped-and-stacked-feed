@@ -12,7 +12,7 @@ def main() -> None:
     with open(CONFIG / "tags.toml", "rb") as f:
         cfg = tomllib.load(f)
 
-    result = fetch(cfg["tracked"], delivered=set(),
+    result = fetch(cfg["tracked"], excluded=set(cfg["excluded"]), delivered=set(),
                    all_time_per_tag=cfg["all_time_per_tag"],
                    this_week_per_tag=cfg["this_week_per_tag"],
                    this_week_min_score=cfg["this_week_min_score"])

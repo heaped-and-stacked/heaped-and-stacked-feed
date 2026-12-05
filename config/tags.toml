@@ -1,10 +1,13 @@
 # Stack Overflow tags the feed tracks. Add a tag here when the weekly
 # "untracked tags" hint keeps showing it and it fits a muscle.
+# "a;b" asks for questions that carry both tags: use it for tags that span
+# many languages.
 
 tracked = [
-    "java.util.concurrent",
+    "concurrency;java",
+    "multithreading;java",
+    "transactions",
     "jvm",
-    "garbage-collection",
     "hibernate",
     "spring-data-jpa",
     "spring-transactions",
@@ -14,6 +17,14 @@ tracked = [
     "spring-boot-test",
     "spring-mvc",
     "spring-boot",
+]
+
+# A question with any of these tags is skipped: other stacks, and topics
+# outside the gym.
+excluded = [
+    "c#", ".net", "asp.net", "python", "javascript", "node.js", "php",
+    "ruby", "go", "c++", "android", "ios", "swift", "kotlin-coroutines",
+    "curl", "postgis", "ms-access", "excel",
 ]
 
 # Per tag and week: how many not-yet-delivered all-time top questions to take.
