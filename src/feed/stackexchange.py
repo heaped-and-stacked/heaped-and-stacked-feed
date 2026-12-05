@@ -5,6 +5,7 @@ allows 300 requests a day per IP, and one run makes about 30.
 """
 
 import html
+import random
 import time
 from collections import Counter
 from dataclasses import dataclass, field
@@ -14,6 +15,8 @@ import requests
 
 API = "https://api.stackexchange.com/2.3"
 SITE = "stackoverflow"
+LANGUAGES = {"java", "c#", "python", "javascript", "typescript", "go", "c++", "c",
+             "node.js", "php", "ruby", "kotlin", "scala", "rust", ".net", "spring"}
 
 
 # A dataclass is Python's record: fields plus generated __init__, __eq__, __repr__.
@@ -105,7 +108,7 @@ def fetch(tracked: list[str], excluded: set[str], delivered: set[int], all_time_
     picked: dict[int, Question] = {}
     seen_tags: Counter = Counter()
 
-    for tag in tracked:
+    for tag in random.sample(tracked, len(tracked)):  # shuffled copy
         # All-time top: page through the top 100 and keep the first undelivered ones.
         def wanted(item: dict) -> bool:  # a function defined inside a loop: fine in Python
             return (item["question_id"] not in delivered
@@ -131,6 +134,6 @@ def fetch(tracked: list[str], excluded: set[str], delivered: set[int], all_time_
     # "concurrency;java" tracks both tags, so neither is a hint.
     tracked_names = {name for t in tracked for name in t.split(";")}
     untracked = Counter({t: n for t, n in seen_tags.items() if t not in tracked_names})
-    for generic in ("java", "spring"):  # always present, never a hint
+    for generic in LANGUAGES:  # language tags are never a hint
         untracked.pop(generic, None)
     return FetchResult(questions, untracked)

@@ -1,6 +1,7 @@
 ## Muscles
 
-Heaped & Stacked is a practice gym for experienced Java backend engineers.
+Heaped & Stacked is a practice gym for experienced backend engineers, built
+around Java and Spring.
 Its exercises are grouped into these muscles:
 
 - `databases`: Databases & SQL

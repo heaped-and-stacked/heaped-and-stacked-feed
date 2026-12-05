@@ -4,7 +4,7 @@ import json
 
 from pydantic import BaseModel
 
-from feed.llm import Claude, Muscle
+from feed.llm import GROUP_MODEL, Claude, Muscle
 from feed.reading import Reading
 
 
@@ -30,7 +30,7 @@ def group(claude: Claude, readings: dict[int, Reading | None], earlier: list[str
             f"{json.dumps(notes, indent=1)}\n\n"
             f"Concepts picked in earlier weeks:\n"
             f"{json.dumps(earlier) if earlier else '(none yet)'}")
-    grouping = claude.ask(prompt, user, Grouping, effort="medium", max_tokens=16000)
+    grouping = claude.ask(GROUP_MODEL, prompt, user, Grouping, effort="medium", max_tokens=16000)
     if not grouping:
         return []
     # The model only names ids; links come from our own data, so it can't invent one.

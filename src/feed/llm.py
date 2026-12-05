@@ -5,9 +5,10 @@ from typing import Literal
 import anthropic
 from pydantic import BaseModel
 
-MODEL = "claude-sonnet-5-5"
-# USD per million tokens, for the cost line in the log. Check when changing MODEL.
-PRICE_IN, PRICE_OUT = 2.00, 10.00
+READ_MODEL = "claude-haiku-5-5"    # stage 1: many small extraction calls
+GROUP_MODEL = "claude-sonnet-5-5"  # stage 2: one call where the judgment happens
+# USD per million tokens (input, output), for the cost line. Check when changing a model.
+PRICES = {"claude-haiku-5-5": (0.10, 0.50), "claude-sonnet-5-5": (2.00, 10.00)}
 
 Muscle = Literal[
     "databases", "devops", "distributed-systems", "java-concurrency", "java-core",
@@ -29,9 +30,10 @@ class Claude:
 
     def __init__(self) -> None:
         self.client = anthropic.Anthropic()  # reads ANTHROPIC_API_KEY from the environment
-        self.tokens_in = self.tokens_out = 0
+        self.cost = 0.0
+        self.tokens: dict[str, list[int]] = {}  # model -> [in, out]
 
-    def ask[T: BaseModel](self, system: str, user: str, schema: type[T],
+    def ask[T: BaseModel](self, model: str, system: str, user: str, schema: type[T],
                           effort: str, max_tokens: int) -> T | None:
         """Returns the parsed reply, or None if the call failed or gave no usable output.
 
@@ -39,7 +41,7 @@ class Claude:
         """
         try:
             response = self.client.messages.parse(
-                model=MODEL,
+                model=model,
                 max_tokens=max_tokens,  # caps one call's cost, thinking included
                 output_config={"effort": effort},
                 system=system,
@@ -49,13 +51,17 @@ class Claude:
         except anthropic.APIError as e:  # the SDK already retried 429s and 5xx
             print(f"  ! {type(e).__name__}: {e}")
             return None
-        self.tokens_in += response.usage.input_tokens
-        self.tokens_out += response.usage.output_tokens
+        used = self.tokens.setdefault(model, [0, 0])
+        used[0] += response.usage.input_tokens
+        used[1] += response.usage.output_tokens
+        price_in, price_out = PRICES[model]
+        self.cost += (response.usage.input_tokens * price_in
+                      + response.usage.output_tokens * price_out) / 1_000_000
         if response.stop_reason != "end_turn":  # refusal or max_tokens
             print(f"  ! stop_reason={response.stop_reason}")
             return None
         return response.parsed_output
 
     def cost_line(self) -> str:
-        cost = (self.tokens_in * PRICE_IN + self.tokens_out * PRICE_OUT) / 1_000_000
-        return f"Tokens: {self.tokens_in} in, {self.tokens_out} out, about ${cost:.2f}"
+        parts = [f"{m}: {i} in, {o} out" for m, (i, o) in self.tokens.items()]
+        return f"Tokens: {'; '.join(parts)}. About ${self.cost:.2f}"

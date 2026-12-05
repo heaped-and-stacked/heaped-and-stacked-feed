@@ -7,7 +7,7 @@ from typing import Literal
 
 from pydantic import BaseModel
 
-from feed.llm import UNTRUSTED, Claude, Muscle
+from feed.llm import READ_MODEL, UNTRUSTED, Claude, Muscle
 from feed.stackexchange import Question
 
 MAX_CHARS = 4000  # per body
@@ -31,7 +31,8 @@ def _plain(body_html: str) -> str:
     return text if len(text) <= MAX_CHARS else text[:MAX_CHARS] + "\n[cut]"
 
 
-def read_all(claude: Claude, questions: list[Question], prompt: str) -> dict[int, Reading | None]:
+def read_all(claude: Claude, questions: list[Question], prompt: str,
+             model: str = READ_MODEL) -> dict[int, Reading | None]:
     """Concepts per question id; None where the call failed."""
     readings: dict[int, Reading | None] = {}
     for i, q in enumerate(questions):
@@ -40,7 +41,7 @@ def read_all(claude: Claude, questions: list[Question], prompt: str) -> dict[int
         user = (f"<post>\nTitle: {q.title}\nTags: {', '.join(q.tags)}\n\n"
                 f"Question:\n{_plain(q.body_html)}\n\n"
                 f"Best answer:\n{_plain(q.answer_html) or '(no answer)'}\n</post>")
-        reading = claude.ask(prompt + UNTRUSTED, user, Reading, effort="low", max_tokens=4000)
+        reading = claude.ask(model, prompt + UNTRUSTED, user, Reading, effort="low", max_tokens=4000)
         if reading:
             reading.concepts = reading.concepts[:3]  # the prompt says at most three
         readings[q.id] = reading
