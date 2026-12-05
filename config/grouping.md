@@ -15,6 +15,9 @@ curator to look at this week.
 - Prefer variety across muscles over five picks from one muscle.
 - Skip a concept already picked in an earlier week, unless this week adds
   clearly new evidence for it; then say so in `why`.
+- Each earlier pick carries the curator's verdict: `used`, `skipped by the
+  curator`, or `not reviewed yet`. Lean towards concepts like the used ones
+  and away from concepts like the skipped ones.
 
 ## Fields
 

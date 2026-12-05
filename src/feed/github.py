@@ -22,7 +22,15 @@ def marker(ids: list[int]) -> str:
 @dataclass
 class History:
     delivered: set[int]
-    earlier_picks: list[str]  # titles of past pick issues, newest first
+    earlier_picks: list[str]  # "title (verdict)" for every past pick, newest first
+
+
+def _verdict(issue: dict) -> str:
+    """How the curator closed the pick: GitHub's state_reason, in plain words."""
+    if issue["state"] == "open":
+        return "not reviewed yet"
+    return {"completed": "used", "not_planned": "skipped by the curator"}.get(
+        issue.get("state_reason"), "closed")
 
 
 class GitHub:
@@ -35,7 +43,7 @@ class GitHub:
             "X-GitHub-Api-Version": "2022-11-28",
         })
 
-    def history(self, max_picks: int = 100) -> History:
+    def history(self) -> History:
         delivered: set[int] = set()
         picks: list[str] = []
         url = f"{API}/repos/{self.repo}/issues"
@@ -47,9 +55,8 @@ class GitHub:
             for issue in response.json():
                 if m := MARKER.search(issue.get("body") or ""):
                     delivered.update(int(i) for i in m.group(1).split(",") if i)
-                if (any(label["name"] == PICK_LABEL for label in issue["labels"])
-                        and len(picks) < max_picks):
-                    picks.append(issue["title"])
+                if any(label["name"] == PICK_LABEL for label in issue["labels"]):
+                    picks.append(f"{issue['title']} ({_verdict(issue)})")
             url = response.links.get("next", {}).get("url")
             params = None  # the next URL already carries them
         return History(delivered, picks)

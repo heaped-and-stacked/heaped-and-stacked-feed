@@ -20,6 +20,21 @@ question ids it delivered. Closing an issue doesn't change that.
 
 Stack Overflow content is CC BY-SA 4.0. The issues link to it; they don't copy it.
 
+## Working through the feed
+
+- **Pick issue:** decide whether it's worth an exercise.
+  - Used (a new exercise, or an existing one improved): close as **completed**.
+  - Not worth it: close as **not planned**, ideally with a one-line comment
+    on why (for example "already in the gym").
+
+  The next runs read these verdicts and lean towards concepts like the used
+  ones and away from the skipped ones.
+- **Digest:** a menu of the week. Tick the posts you used, close it when done.
+  If a tag keeps showing up under "Tags worth tracking?", add it to
+  `config/tags.toml`.
+- **Never delete feed issues.** They are the memory: a deleted issue's posts
+  come back.
+
 ## Configuration
 
 - `config/tags.toml`: tracked and excluded tags, posts per tag, the cost cap.

@@ -7,6 +7,8 @@ from feed.grouping import Pick
 from feed.reading import Reading
 from feed.stackexchange import Question
 
+USAGE = ("https://github.com/heaped-and-stacked/heaped-and-stacked-feed"
+         "#working-through-the-feed")
 LICENCE = ("Stack Overflow content is CC BY-SA 4.0: link to it, don't copy it "
            "into exercises.")
 
@@ -53,7 +55,7 @@ def digest(week: str, questions: list[Question], readings: dict[int, Reading | N
                              for c in readings[q.id].concepts)
         return f"- {box}[{q.title}]({q.link}) · {q.score} votes · {concepts}"
 
-    out = ["## Picks\n"]
+    out = [f"How to work through this: [Working through the feed]({USAGE}).\n", "## Picks\n"]
     out += [f"- #{n} {p.concept} (`{p.muscle}`)" for n, p in picks] or ["- none this week"]
 
     out.append("\n## Posts with strong evidence\n")
