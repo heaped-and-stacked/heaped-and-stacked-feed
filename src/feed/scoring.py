@@ -10,7 +10,9 @@ from pydantic import BaseModel, Field
 
 from feed.stackexchange import Question
 
-MODEL = "claude-haiku-5-5"
+MODEL = "claude-sonnet-5-5"
+# USD per million tokens, for the cost line in the log. Check when changing MODEL.
+PRICE_IN, PRICE_OUT = 2.00, 10.00
 MAX_CHARS = 4000  # per body; keeps each call small and cheap
 PAUSE_SECONDS = 1.0
 
@@ -52,6 +54,7 @@ def score_all(questions: list[Question], criteria: str) -> dict[int, Score | Non
     client = anthropic.Anthropic()  # reads ANTHROPIC_API_KEY from the environment
     system = criteria + SYSTEM_SUFFIX
     results: dict[int, Score | None] = {}
+    tokens_in = tokens_out = 0
 
     for i, q in enumerate(questions):
         if i:
@@ -73,6 +76,8 @@ def score_all(questions: list[Question], criteria: str) -> dict[int, Score | Non
             results[q.id] = None
             continue
 
+        tokens_in += response.usage.input_tokens
+        tokens_out += response.usage.output_tokens
         if response.stop_reason != "end_turn":  # refusal or max_tokens: no usable output
             print(f"  ! {q.id}: stop_reason={response.stop_reason}")
             results[q.id] = None
@@ -80,4 +85,6 @@ def score_all(questions: list[Question], criteria: str) -> dict[int, Score | Non
         results[q.id] = response.parsed_output
         print(f"  {i + 1}/{len(questions)} {q.id}: {response.parsed_output.score}")
 
+    cost = (tokens_in * PRICE_IN + tokens_out * PRICE_OUT) / 1_000_000
+    print(f"Tokens: {tokens_in} in, {tokens_out} out, about ${cost:.2f}")
     return results
