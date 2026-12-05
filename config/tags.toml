@@ -35,3 +35,5 @@ this_week_per_tag = 2
 this_week_min_score = 3
 # How many untracked co-occurring tags to report.
 hint_count = 15
+# Hard cap on questions scored per run (one Claude call each): a cost guard.
+max_questions = 60
