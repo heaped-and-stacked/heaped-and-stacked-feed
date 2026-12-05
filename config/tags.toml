@@ -1,0 +1,26 @@
+# Stack Overflow tags the feed tracks. Add a tag here when the weekly
+# "untracked tags" hint keeps showing it and it fits a muscle.
+
+tracked = [
+    "java.util.concurrent",
+    "jvm",
+    "garbage-collection",
+    "hibernate",
+    "spring-data-jpa",
+    "spring-transactions",
+    "postgresql",
+    "apache-kafka",
+    "spring-security",
+    "spring-boot-test",
+    "spring-mvc",
+    "spring-boot",
+]
+
+# Per tag and week: how many not-yet-delivered all-time top questions to take.
+all_time_per_tag = 3
+# Per tag and week: how many of the past week's top questions to take.
+this_week_per_tag = 2
+# A past-week question needs at least this score to count.
+this_week_min_score = 3
+# How many untracked co-occurring tags to report.
+hint_count = 15
