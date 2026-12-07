@@ -30,3 +30,4 @@ jobs:
           ANTHROPIC_WORKSPACE_ID: wrkspc_012k12zj1DAd67BfFXsGLz87
           ANTHROPIC_IDENTITY_TOKEN_FILE: ${{ runner.temp }}/github-oidc-token
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PYTHONUNBUFFERED: "1"  # print progress as it happens, not all at the end
