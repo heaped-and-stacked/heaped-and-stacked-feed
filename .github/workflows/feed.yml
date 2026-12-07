@@ -2,7 +2,7 @@ name: Weekly feed
 
 on:
   schedule:
-    - cron: "0 6 * * 1"  # Mondays 06:00 UTC
+    - cron: "23 6 * * 1"  # Mondays 06:23 UTC: off the hour, when GitHub drops fewer scheduled runs
   workflow_dispatch:     # the "Run workflow" button
 
 permissions:
